@@ -1,0 +1,1601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UWorld Progress Tracker</title>
+    <style>
+        :root {
+            --bg: #0a0a0f;
+            --surface: #14141f;
+            --surface2: #1a1a2e;
+            --text: #e0e0e0;
+            --text2: #a0a0b8;
+            --accent: #6c5ce7;
+            --accent2: #a29bfe;
+            --gold: #f0c040;
+            --blue: #4da6ff;
+            --red: #ff4444;
+            --green: #2ecc71;
+            --border: #2a2a3a;
+            --shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+            line-height: 1.5;
+        }
+
+        /* === HEADER === */
+        .header {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 14px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+        .header .logo {
+            font-size: 1.3rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #a29bfe, #6c5ce7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .header-stats {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            font-size: 0.85rem;
+            color: var(--text2);
+        }
+        .header-stats span {
+            background: var(--surface2);
+            padding: 6px 14px;
+            border-radius: 20px;
+            white-space: nowrap;
+            border: 1px solid var(--border);
+        }
+        .header-stats .val {
+            color: var(--text);
+            font-weight: 600;
+            margin: 0 2px;
+        }
+        .btn {
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--surface2);
+            color: var(--text);
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+            white-space: nowrap;
+            font-family: inherit;
+        }
+        .btn:hover {
+            background: #252540;
+            border-color: #444;
+        }
+        .btn.accent {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+            font-weight: 600;
+        }
+        .btn.accent:hover {
+            background: #7d6ff0;
+            box-shadow: 0 0 20px rgba(108, 92, 231, 0.35);
+        }
+        .btn.small {
+            padding: 4px 10px;
+            font-size: 0.75rem;
+            border-radius: 6px;
+        }
+
+        /* === LAYOUT === */
+        .app-container {
+            display: flex;
+            min-height: calc(100vh - 65px);
+        }
+
+        /* === SIDEBAR === */
+        .sidebar {
+            width: 320px;
+            min-width: 320px;
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            padding: 16px;
+            overflow-y: auto;
+            max-height: calc(100vh - 65px);
+            position: sticky;
+            top: 65px;
+            transition: all 0.3s;
+            z-index: 50;
+        }
+        .sidebar.collapsed {
+            width: 0;
+            min-width: 0;
+            padding: 0;
+            overflow: hidden;
+            border-right: none;
+        }
+        .sidebar h3 {
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text2);
+            margin: 14px 0 8px;
+            font-weight: 600;
+        }
+        .sidebar h3:first-child {
+            margin-top: 0;
+        }
+        .filter-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 10px;
+        }
+        .filter-chip {
+            padding: 5px 12px;
+            border-radius: 16px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            border: 1px solid var(--border);
+            background: var(--surface2);
+            color: var(--text2);
+            transition: all 0.2s;
+            white-space: nowrap;
+            user-select: none;
+        }
+        .filter-chip:hover {
+            border-color: #555;
+        }
+        .filter-chip.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+            font-weight: 600;
+        }
+        .filter-chip.mode-active {
+            background: #2a1a3a;
+            border-color: #8b5cf6;
+            color: #c4b5fd;
+        }
+        .sidebar input[type="text"],
+        .sidebar input[type="number"] {
+            width: 100%;
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--surface2);
+            color: var(--text);
+            font-size: 0.85rem;
+            font-family: inherit;
+            margin-bottom: 8px;
+        }
+        .sidebar input[type="text"]:focus,
+        .sidebar input[type="number"]:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+        .sidebar label {
+            font-size: 0.78rem;
+            color: var(--text2);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            margin: 3px 0;
+        }
+        .sidebar label input[type="checkbox"] {
+            accent-color: var(--accent);
+            width: 15px;
+            height: 15px;
+        }
+        .test-section {
+            background: var(--surface2);
+            border-radius: 12px;
+            padding: 14px;
+            margin-top: 10px;
+            border: 1px solid var(--border);
+        }
+        .test-section h4 {
+            font-size: 0.85rem;
+            margin-bottom: 8px;
+            color: #c4b5fd;
+        }
+
+        /* === MAIN CONTENT === */
+        .main-content {
+            flex: 1;
+            padding: 16px;
+            overflow-y: auto;
+            max-height: calc(100vh - 65px);
+        }
+        .system-section {
+            margin-bottom: 28px;
+            background: var(--surface);
+            border-radius: 14px;
+            padding: 16px;
+            border: 1px solid var(--border);
+            transition: all 0.3s;
+        }
+        .system-section.collapsed-section .rect-grid {
+            display: none;
+        }
+        .system-section.collapsed-section .system-header {
+            margin-bottom: 0;
+        }
+        .system-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            margin-bottom: 12px;
+            user-select: none;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .system-header h2 {
+            font-size: 1rem;
+            font-weight: 600;
+            letter-spacing: -0.3px;
+            color: #d0d0e0;
+        }
+        .system-header .sys-stats {
+            font-size: 0.75rem;
+            color: var(--text2);
+            background: var(--surface2);
+            padding: 4px 10px;
+            border-radius: 12px;
+        }
+        .rect-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: flex-start;
+            transition: all 0.3s;
+        }
+
+        /* === RECTANGLES === */
+        .topic-rect {
+            position: relative;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.35s cubic-bezier(0.25, 0.8, 0.25, 1.2);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 8px 10px;
+            border: 2px solid transparent;
+            overflow: hidden;
+            user-select: none;
+            min-width: 55px;
+            min-height: 38px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+            z-index: 1;
+        }
+        .topic-rect:hover {
+            transform: translateY(-3px) scale(1.04);
+            z-index: 10;
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+        .topic-rect .rect-name {
+            font-weight: 600;
+            font-size: 0.7rem;
+            line-height: 1.2;
+            z-index: 2;
+            pointer-events: none;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            max-width: 100%;
+        }
+        .topic-rect .rect-count {
+            font-size: 0.68rem;
+            font-weight: 700;
+            z-index: 2;
+            pointer-events: none;
+            opacity: 0.85;
+            margin-top: 2px;
+        }
+        .topic-rect .indicator-row {
+            display: flex;
+            gap: 4px;
+            z-index: 2;
+            pointer-events: none;
+            margin-top: 3px;
+        }
+        .topic-rect .ind-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            transition: all 0.3s;
+        }
+        .ind-dot.anki-done {
+            background: #4da6ff;
+            box-shadow: 0 0 6px #4da6ff;
+        }
+        .ind-dot.mastered {
+            background: #f0c040;
+            box-shadow: 0 0 6px #f0c040;
+        }
+        .ind-dot.off {
+            background: transparent;
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        /* Shimmer sparkle effect */
+        .topic-rect::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(135deg,
+                    transparent 40%,
+                    rgba(255, 255, 255, 0.06) 45%,
+                    rgba(255, 255, 255, 0.2) 50%,
+                    rgba(255, 255, 255, 0.06) 55%,
+                    transparent 60%);
+            animation: shimmer var(--shimmer-speed, 4s) linear infinite;
+            z-index: 0;
+            pointer-events: none;
+            opacity: var(--shimmer-opacity, 0.5);
+        }
+        @keyframes shimmer {
+            0% {
+                transform: translateX(-30%) translateY(-30%) rotate(0deg);
+            }
+            100% {
+                transform: translateX(30%) translateY(30%) rotate(0deg);
+            }
+        }
+
+        /* Glow pulse for red/hot rectangles */
+        .topic-rect.hot-glow {
+            animation: glowPulse var(--glow-speed, 2s) ease-in-out infinite;
+        }
+        @keyframes glowPulse {
+            0%,
+            100% {
+                box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3), 0 0 var(--glow-size, 15px) var(--glow-color, transparent);
+            }
+            50% {
+                box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3), 0 0 var(--glow-peak, 30px) var(--glow-color, transparent);
+            }
+        }
+
+        /* Particle sparkles (JS-driven) */
+        .sparkle-particle {
+            position: absolute;
+            pointer-events: none;
+            z-index: 3;
+            width: 3px;
+            height: 3px;
+            border-radius: 50%;
+            background: #fff;
+            animation: sparkleFloat 1.2s ease-out forwards;
+            box-shadow: 0 0 4px 2px rgba(255, 220, 150, 0.8);
+        }
+        @keyframes sparkleFloat {
+            0% {
+                transform: translate(0, 0) scale(1);
+                opacity: 1;
+            }
+            100% {
+                transform: translate(var(--sx), var(--sy)) scale(0);
+                opacity: 0;
+            }
+        }
+
+        /* === MODAL === */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 200;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.2s ease;
+        }
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+        .modal {
+            background: var(--surface);
+            border-radius: 16px;
+            padding: 24px;
+            width: 90%;
+            max-width: 500px;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+            animation: slideUp 0.25s ease;
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+        @keyframes slideUp {
+            from {
+                transform: translateY(30px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+        .modal h2 {
+            font-size: 1.2rem;
+            margin-bottom: 6px;
+            letter-spacing: -0.3px;
+        }
+        .modal .modal-subtitle {
+            font-size: 0.8rem;
+            color: var(--text2);
+            margin-bottom: 16px;
+        }
+        .modal .form-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin: 10px 0;
+            flex-wrap: wrap;
+        }
+        .modal label {
+            font-size: 0.85rem;
+            color: var(--text2);
+            min-width: 70px;
+        }
+        .modal input[type="number"] {
+            width: 80px;
+            padding: 6px 10px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: var(--surface2);
+            color: var(--text);
+            font-family: inherit;
+            font-size: 0.9rem;
+        }
+        .modal textarea {
+            width: 100%;
+            height: 80px;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--surface2);
+            color: var(--text);
+            font-family: inherit;
+            font-size: 0.85rem;
+            resize: vertical;
+            margin: 6px 0;
+        }
+        .modal textarea:focus,
+        .modal input:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 48px;
+            height: 26px;
+        }
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            inset: 0;
+            background: #333;
+            border-radius: 26px;
+            transition: 0.3s;
+            border: 1px solid var(--border);
+        }
+        .toggle-slider::before {
+            content: '';
+            position: absolute;
+            height: 20px;
+            width: 20px;
+            left: 2px;
+            bottom: 2px;
+            background: #fff;
+            border-radius: 50%;
+            transition: 0.3s;
+        }
+        input:checked+.toggle-slider {
+            background: var(--accent);
+            border-color: var(--accent);
+        }
+        input:checked+.toggle-slider::before {
+            transform: translateX(22px);
+        }
+        .modal .btn-row {
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;
+            margin-top: 14px;
+            flex-wrap: wrap;
+        }
+
+        /* === SCROLLBAR === */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #333;
+            border-radius: 3px;
+        }
+
+        /* === RESPONSIVE === */
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 280px;
+                min-width: 280px;
+                position: fixed;
+                left: 0;
+                top: 65px;
+                bottom: 0;
+                z-index: 150;
+                transform: translateX(0);
+                transition: transform 0.3s;
+            }
+            .sidebar.collapsed {
+                transform: translateX(-100%);
+                width: 280px;
+                min-width: 280px;
+                padding: 16px;
+                border-right: 1px solid var(--border);
+            }
+            .main-content {
+                padding: 10px;
+            }
+            .topic-rect {
+                min-width: 45px;
+                min-height: 32px;
+                padding: 5px 7px;
+                border-radius: 7px;
+            }
+            .topic-rect .rect-name {
+                font-size: 0.62rem;
+            }
+            .topic-rect .rect-count {
+                font-size: 0.6rem;
+            }
+            .header {
+                padding: 10px 14px;
+                gap: 8px;
+            }
+            .header-stats {
+                gap: 8px;
+                font-size: 0.7rem;
+            }
+            .header-stats span {
+                padding: 4px 8px;
+            }
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 10px 14px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--surface2);
+            color: var(--text);
+            font-size: 0.9rem;
+            font-family: inherit;
+            margin-bottom: 12px;
+        }
+        .search-input:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+        .no-results {
+            text-align: center;
+            padding: 40px;
+            color: var(--text2);
+            font-style: italic;
+        }
+        .reset-btn {
+            background: transparent;
+            border: 1px dashed #555;
+            color: #999;
+            padding: 5px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.7rem;
+            transition: all 0.2s;
+        }
+        .reset-btn:hover {
+            border-color: #888;
+            color: #ccc;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- HEADER -->
+    <header class="header">
+        <span class="logo">◆ UW Progress Tracker</span>
+        <div class="header-stats" id="globalStats">
+            <span>Total Qs: <b class="val" id="statTotal">0</b></span>
+            <span>Solved: <b class="val" id="statSolved">0</b></span>
+            <span>Remaining: <b class="val" id="statRemaining">0</b></span>
+            <span>Progress: <b class="val" id="statProgress">0%</b></span>
+            <span>Anki'd: <b class="val" id="statAnki">0</b></span>
+            <span>Mastered: <b class="val" id="statMastered">0</b></span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn" onclick="toggleSidebar()" title="Toggle Filters & Test Panel">☰ Panel</button>
+            <button class="btn" onclick="expandAll()">Expand All</button>
+            <button class="btn" onclick="collapseAll()">Collapse All</button>
+            <button class="btn accent" onclick="exportData()">📤 Export</button>
+            <button class="btn" onclick="importDataPrompt()">📥 Import</button>
+            <button class="btn reset-btn" onclick="resetAllData()">Reset All</button>
+        </div>
+    </header>
+
+    <!-- APP CONTAINER -->
+    <div class="app-container">
+        <!-- SIDEBAR -->
+        <aside class="sidebar" id="sidebar">
+            <input type="text" class="search-input" id="searchInput" placeholder="🔍 Search subtopics..." oninput="renderAll()">
+
+            <h3>📋 Test Mode</h3>
+            <div class="filter-group" id="testModeGroup">
+                <span class="filter-chip mode-active" data-mode="all">All</span>
+                <span class="filter-chip" data-mode="test">Test Mode</span>
+                <span class="filter-chip" data-mode="tutor">Tutor</span>
+                <span class="filter-chip" data-mode="timed">Timed</span>
+            </div>
+
+            <h3>📊 Question Status Filter</h3>
+            <div class="filter-group" id="statusFilterGroup">
+                <span class="filter-chip active" data-status="all">All</span>
+                <span class="filter-chip" data-status="unused">Unused</span>
+                <span class="filter-chip" data-status="used">Used</span>
+                <span class="filter-chip" data-status="incorrect">Incorrect</span>
+                <span class="filter-chip" data-status="marked">Marked</span>
+                <span class="filter-chip" data-status="correct">Correct</span>
+            </div>
+
+            <h3>🏷️ Anki & Mastery Filter</h3>
+            <div class="filter-group" id="masteryFilterGroup">
+                <span class="filter-chip active" data-mastery="all">All</span>
+                <span class="filter-chip" data-mastery="anki">Anki Done</span>
+                <span class="filter-chip" data-mastery="no-anki">No Anki</span>
+                <span class="filter-chip" data-mastery="mastered">Mastered</span>
+                <span class="filter-chip" data-mastery="not-mastered">Not Mastered</span>
+            </div>
+
+            <div class="test-section">
+                <h4>⚙️ Generate Custom Test</h4>
+                <label>Test Name (optional)</label>
+                <input type="text" id="testName" placeholder="e.g., Cardiology Review">
+                <label style="margin-top:6px;">
+                    <input type="checkbox" id="importantTest"> Mark as Important Test
+                </label>
+                <label>Max Questions per Block</label>
+                <input type="number" id="maxPerBlock" value="40" min="1" max="200">
+                <label>Question Mode</label>
+                <div class="filter-group">
+                    <span class="filter-chip active" data-qmode="standard">Standard</span>
+                    <span class="filter-chip" data-qmode="custom">Custom</span>
+                </div>
+                <button class="btn accent" style="width:100%;margin-top:8px;" onclick="generateTest()">
+                    ⚡ Generate Test
+                </button>
+                <div id="testResult" style="margin-top:8px;font-size:0.75rem;color:var(--text2);"></div>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="main-content" id="mainContent">
+            <div class="no-results" style="padding:60px;text-align:center;">
+                <p style="font-size:1.1rem;">Loading subtopics...</p>
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL -->
+    <div class="modal-overlay" id="modalOverlay" style="display:none;" onclick="closeModal(event)">
+        <div class="modal" id="modalBox" onclick="event.stopPropagation()">
+            <h2 id="modalTitle">Subtopic Name</h2>
+            <p class="modal-subtitle" id="modalSubtitle"></p>
+            <div class="form-row">
+                <label>Solved:</label>
+                <input type="number" id="modalSolved" min="0" onchange="updateModalPreview()">
+                <span style="font-size:0.8rem;color:var(--text2);">/ <span id="modalTotal"></span> total</span>
+            </div>
+            <div class="form-row">
+                <label>Notes:</label>
+            </div>
+            <textarea id="modalNotes" placeholder="Add notes about this subtopic..."></textarea>
+            <div class="form-row">
+                <label>Anki Done:</label>
+                <label class="toggle-switch">
+                    <input type="checkbox" id="modalAnki" onchange="updateModalPreview()">
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+            <div class="form-row">
+                <label>Mastered:</label>
+                <label class="toggle-switch">
+                    <input type="checkbox" id="modalMastered" onchange="updateModalPreview()">
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+            <div class="btn-row">
+                <button class="btn" onclick="closeModal()">Cancel</button>
+                <button class="btn accent" onclick="saveModal()">💾 Save</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== DATA ====================
+        const systemsData = [{
+            name: "Allergy & Immunology",
+            subtopics: [
+                { name: "Anaphylaxis and allergic reactions", total: 19 },
+                { name: "Miscellaneous", total: 21 },
+                { name: "Autoimmune diseases", total: 13 },
+                { name: "Transplant medicine", total: 7 },
+                { name: "Immune deficiencies", total: 23 },
+                { name: "Principles of immunology", total: 25 },
+            ]
+        }, {
+            name: "Dermatology",
+            subtopics: [
+                { name: "Skin and soft tissue infections", total: 19 },
+                { name: "Skin tumors and tumor-like lesions", total: 32 },
+                { name: "Normal structure and function of skin", total: 6 },
+                { name: "Inflammatory dermatoses and bullous diseases", total: 28 },
+                { name: "Disorders of epidermal appendages", total: 11 },
+                { name: "Miscellaneous", total: 4 },
+            ]
+        }, {
+            name: "Cardiovascular System",
+            subtopics: [
+                { name: "Congenital heart disease", total: 10 },
+                { name: "Aortic and peripheral artery diseases", total: 16 },
+                { name: "Coronary heart disease", total: 0 },
+                { name: "Valvular heart diseases", total: 0 },
+                { name: "Myopericardial diseases", total: 25 },
+                { name: "Cardiac arrhythmias", total: 0 },
+                { name: "Cardiovascular drugs", total: 3 },
+                { name: "Miscellaneous", total: 6 },
+                { name: "Hypertension", total: 14 },
+                { name: "Heart failure and shock", total: 0 },
+                { name: "Normal structure and function of the cardiovascular system", total: 0 },
+            ]
+        }, {
+            name: "Pulmonary & Critical Care",
+            subtopics: [
+                { name: "Pulmonary infections", total: 62 },
+                { name: "Obstructive lung disease", total: 0 },
+                { name: "Pulmonary vascular disease", total: 0 },
+                { name: "Miscellaneous", total: 21 },
+                { name: "Normal pulmonary structure and function", total: 0 },
+                { name: "Critical care medicine", total: 40 },
+                { name: "Lung cancer", total: 0 },
+                { name: "Interstitial lung disease", total: 14 },
+                { name: "Congenital and developmental anomalies", total: 9 },
+                { name: "Sleep disorders", total: 0 },
+            ]
+        }, {
+            name: "Gastrointestinal & Nutrition",
+            subtopics: [
+                { name: "Hepatic disorders", total: 0 },
+                { name: "Biliary tract disorders", total: 0 },
+                { name: "Tumors of the GI tract", total: 9 },
+                { name: "Disorders of nutrition", total: 10 },
+                { name: "Intestinal and colorectal disorders", total: 20 },
+                { name: "Congenital and developmental anomalies", total: 17 },
+                { name: "Normal structure and function of the GI tract", total: 7 },
+                { name: "Gastroesophageal disorders", total: 22 },
+                { name: "Miscellaneous", total: 7 },
+                { name: "Pancreatic disorders", total: 6 },
+            ]
+        }, {
+            name: "Hematology & Oncology",
+            subtopics: [
+                { name: "Hemostasis and thrombosis", total: 35 },
+                { name: "White blood cell disorders", total: 48 },
+                { name: "Platelet disorders", total: 14 },
+                { name: "Red blood cell disorders", total: 81 },
+                { name: "Miscellaneous", total: 8 },
+                { name: "Normal hematologic structure and function", total: 9 },
+                { name: "Principles of oncology", total: 22 },
+                { name: "Transfusion medicine", total: 4 },
+                { name: "Plasma cell disorders", total: 2 },
+            ]
+        }, {
+            name: "Renal, Urinary Systems & Electrolytes",
+            subtopics: [
+                { name: "Glomerular diseases", total: 39 },
+                { name: "Congenital and developmental anomalies", total: 21 },
+                { name: "Cystic kidney diseases", total: 3 },
+                { name: "Neoplasms of the kidneys and urinary tract", total: 12 },
+                { name: "Diabetes insipidus", total: 8 },
+                { name: "Chronic kidney disease", total: 14 },
+                { name: "Bone metabolism", total: 7 },
+                { name: "Fluid, electrolytes, and acid-base", total: 37 },
+                { name: "Miscellaneous", total: 14 },
+                { name: "Normal structure and function of the kidneys and urinary system", total: 24 },
+                { name: "Nephrolithiasis and urinary tract obstruction", total: 16 },
+                { name: "Acute kidney injury", total: 22 },
+                { name: "Urinary incontinence", total: 5 },
+            ]
+        }, {
+            name: "Nervous System",
+            subtopics: [
+                { name: "Cerebrovascular disease", total: 62 },
+                { name: "Hydrocephalus", total: 5 },
+                { name: "Neurodegenerative disorders and dementias", total: 34 },
+                { name: "Spinal cord disorders", total: 14 },
+                { name: "Disorders of peripheral nerves and muscles", total: 69 },
+                { name: "CNS infections", total: 30 },
+                { name: "Seizures and epilepsy", total: 19 },
+                { name: "Congenital and developmental anomalies", total: 32 },
+                { name: "Traumatic brain injuries", total: 8 },
+                { name: "Sleep disorders", total: 8 },
+                { name: "Headache", total: 11 },
+                { name: "Normal structure and function of the nervous system", total: 48 },
+                { name: "Miscellaneous", total: 17 },
+                { name: "Tumors of the nervous system", total: 17 },
+                { name: "Anesthesia", total: 12 },
+                { name: "Demyelinating diseases", total: 9 },
+            ]
+        }, {
+            name: "Rheumatology/Orthopedics & Sports",
+            subtopics: [
+                { name: "Arthritis and spondyloarthropathies", total: 38 },
+                { name: "Autoimmune disorders and vasculitides", total: 25 },
+                { name: "Miscellaneous", total: 5 },
+                { name: "Bone/joint injuries and infections", total: 34 },
+                { name: "Spinal disorders and back pain", total: 4 },
+                { name: "Metabolic bone disorders", total: 14 },
+                { name: "Congenital and developmental anomalies", total: 9 },
+                { name: "Normal structure and function of the musculoskeletal system", total: 31 },
+                { name: "Bone tumors and tumor-like lesions", total: 5 },
+                { name: "Slipped Capital Femoral Epiphysis", total: 1 },
+            ]
+        }, {
+            name: "Infectious Diseases",
+            subtopics: [
+                { name: "Viral infections", total: 43 },
+                { name: "Tuberculosis", total: 0 },
+                { name: "HIV and sexually transmitted infections", total: 42 },
+                { name: "Parasitic and helminthic infections", total: 26 },
+                { name: "Fungal infections", total: 12 },
+                { name: "Bacterial infections", total: 111 },
+                { name: "Antimicrobial drugs", total: 23 },
+                { name: "Infection control", total: 6 },
+                { name: "Miscellaneous", total: 7 },
+            ]
+        }, {
+            name: "Endocrine, Diabetes & Metabolism",
+            subtopics: [
+                { name: "Obesity and dyslipidemia", total: 13 },
+                { name: "Hypothalamus and pituitary disorders", total: 13 },
+                { name: "Reproductive endocrinology", total: 21 },
+                { name: "Endocrine tumors", total: 26 },
+                { name: "Congenital and developmental anomalies", total: 16 },
+                { name: "Adrenal disorders", total: 11 },
+                { name: "Miscellaneous", total: 10 },
+                { name: "Diabetes mellitus", total: 46 },
+                { name: "Thyroid disorders", total: 34 },
+                { name: "Normal structure and function of endocrine glands", total: 2 },
+            ]
+        }, {
+            name: "Female Reproductive System & Breast",
+            subtopics: [
+                { name: "Genitourinary tract infections", total: 14 },
+                { name: "Genital tract tumors and tumor-like lesions", total: 26 },
+                { name: "Normal structure and function of the female reproductive system and breast",
+                total: 11 },
+                { name: "Congenital and developmental anomalies", total: 10 },
+                { name: "Menstrual disorders and contraception", total: 4 },
+                { name: "Breast disorders", total: 7 },
+                { name: "Miscellaneous", total: 8 },
+            ]
+        }, {
+            name: "Male Reproductive System",
+            subtopics: [
+                { name: "Normal structure and function of the male reproductive system", total: 4 },
+                { name: "Disorders of the male reproductive system", total: 47 },
+            ]
+        }, {
+            name: "Pregnancy, Childbirth & Puerperium",
+            subtopics: [
+                { name: "Disorders of pregnancy, childbirth, and puerperium", total: 44 },
+                { name: "Normal pregnancy, childbirth, and puerperium", total: 15 },
+            ]
+        }, {
+            name: "Biostatistics & Epidemiology",
+            subtopics: [
+                { name: "Probability and principles of testing", total: 23 },
+                { name: "Study design and interpretation", total: 54 },
+                { name: "Epidemiology and population health", total: 31 },
+                { name: "Measures and distribution of data", total: 11 },
+                { name: "Miscellaneous", total: 1 },
+            ]
+        }, {
+            name: "Ear, Nose & Throat (ENT)",
+            subtopics: [
+                { name: "ENT Disorders", total: 40 },
+            ]
+        }, {
+            name: "Psychiatric/Behavioral & Substance Use Disorder",
+            subtopics: [
+                { name: "Psychotic disorders", total: 26 },
+                { name: "Anxiety and trauma-related disorders", total: 25 },
+                { name: "Substance use disorders", total: 24 },
+                { name: "Mood disorders", total: 33 },
+                { name: "Miscellaneous", total: 18 },
+                { name: "Normal behavior and development", total: 18 },
+                { name: "Eating disorders", total: 8 },
+                { name: "Personality disorders", total: 7 },
+                { name: "Neurodevelopmental disorders", total: 17 },
+                { name: "Somatoform disorders", total: 2 },
+            ]
+        }, {
+            name: "Poisoning & Environmental Exposure",
+            subtopics: [
+                { name: "Mercury toxicity", total: 0 },
+                { name: "Toxicology", total: 25 },
+                { name: "Environmental exposure", total: 8 },
+            ]
+        }, {
+            name: "Ophthalmology",
+            subtopics: [
+                { name: "Normal structure and function of the eye and associated structures", total: 3 },
+                { name: "Disorders of the eye and associated structures", total: 27 },
+            ]
+        }, {
+            name: "Social Sciences (Ethics/Legal/Professional)",
+            subtopics: [
+                { name: "Healthcare policy and economics", total: 9 },
+                { name: "Patient safety", total: 10 },
+                { name: "Miscellaneous", total: 3 },
+                { name: "Communication and interpersonal skills", total: 62 },
+                { name: "Medical ethics and jurisprudence", total: 20 },
+                { name: "System based-practice and quality improvement", total: 5 },
+            ]
+        }, {
+            name: "Miscellaneous (Multisystem)",
+            subtopics: [
+                { name: "Multisystem disorders", total: 22 },
+            ]
+        }, {
+            name: "Biochemistry (General Principles)",
+            subtopics: [
+                { name: "Cell and molecular biology", total: 0 },
+                { name: "Amino acids, proteins, and enzymes", total: 14 },
+                { name: "Bioenergetics and carbohydrate metabolism", total: 18 },
+                { name: "Lipid metabolism", total: 2 },
+                { name: "Miscellaneous", total: 0 },
+            ]
+        }, {
+            name: "Genetics (General Principles)",
+            subtopics: [
+                { name: "Genetics", total: 0 },
+            ]
+        }, {
+            name: "Microbiology (General Principles)",
+            subtopics: [
+                { name: "Virology", total: 10 },
+                { name: "Mycology", total: 2 },
+                { name: "Bacteriology", total: 15 },
+                { name: "Miscellaneous", total: 2 },
+                { name: "Parasitology", total: 1 },
+            ]
+        }, {
+            name: "Pathology (General Principles)",
+            subtopics: [
+                { name: "Cellular pathology", total: 0 },
+                { name: "Neoplasia", total: 31 },
+                { name: "Inflammation and repair", total: 2 },
+            ]
+        }, {
+            name: "Pharmacology (General Principles)",
+            subtopics: [
+                { name: "Drug metabolism and toxicity", total: 18 },
+                { name: "Pharmacokinetics", total: 14 },
+                { name: "Drug receptors and pharmacodynamics", total: 5 },
+                { name: "Miscellaneous", total: 8 },
+            ]
+        }];
+
+        // ==================== STATE ====================
+        const STORAGE_KEY = 'uw_tracker_data_v2';
+        let appData = {}; // { "systemName|subtopicName": { solved, notes, anki, mastered, marked, incorrect, correct } }
+        let activeFilters = {
+            search: '',
+            status: 'all',
+            mastery: 'all',
+            testMode: 'all',
+            qMode: 'standard',
+        };
+        let collapsedSystems = new Set();
+        let currentModalKey = null;
+        let sparkleIntervals = [];
+
+        function getKey(systemName, subtopicName) {
+            return systemName + '|' + subtopicName;
+        }
+
+        function getData(key) {
+            if (!appData[key]) {
+                appData[key] = {
+                    solved: 0,
+                    notes: '',
+                    anki: false,
+                    mastered: false,
+                    marked: false,
+                    incorrect: 0,
+                    correct: 0,
+                };
+            }
+            return appData[key];
+        }
+
+        function getRemaining(key, total) {
+            const d = getData(key);
+            return Math.max(0, total - d.solved);
+        }
+
+        // ==================== STORAGE ====================
+        function saveData() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+        }
+
+        function loadData() {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) {
+                try {
+                    appData = JSON.parse(raw);
+                } catch (e) {
+                    appData = {};
+                }
+            } else {
+                appData = {};
+            }
+        }
+
+        function exportData() {
+            const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'uw_tracker_backup_' + new Date().toISOString().slice(0, 10) + '.json';
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Data exported! ✅');
+        }
+
+        function importDataPrompt() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.json';
+            input.onchange = (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    try {
+                        const parsed = JSON.parse(ev.target.result);
+                        if (typeof parsed === 'object' && parsed !== null) {
+                            appData = parsed;
+                            saveData();
+                            renderAll();
+                            updateGlobalStats();
+                            showToast('Data imported successfully! ✅');
+                        } else {
+                            showToast('Invalid file format ❌');
+                        }
+                    } catch (err) {
+                        showToast('Error parsing file ❌');
+                    }
+                };
+                reader.readAsText(file);
+            };
+            input.click();
+        }
+
+        function resetAllData() {
+            if (confirm('Are you sure you want to reset ALL progress, notes, Anki & mastery data? This cannot be undone.')) {
+                appData = {};
+                saveData();
+                renderAll();
+                updateGlobalStats();
+                showToast('All data reset 🔄');
+            }
+        }
+
+        function showToast(msg) {
+            const toast = document.createElement('div');
+            toast.textContent = msg;
+            toast.style.cssText = `
+            position:fixed;bottom:30px;left:50%;transform:translateX(-50%);z-index:999;
+            background:#1a1a2e;color:#e0e0e0;padding:10px 20px;border-radius:20px;
+            border:1px solid #444;font-size:0.85rem;box-shadow:0 8px 24px rgba(0,0,0,0.5);
+            animation: fadeIn 0.3s ease;
+          `;
+            document.body.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.4s';
+                setTimeout(() => toast.remove(), 400);
+            }, 2000);
+        }
+
+        // ==================== COLOR & SIZE CALCULATIONS ====================
+        function getHeatLevel(questionCount) {
+            // 0-10: green, 10-30: yellow-green, 30-60: yellow-orange, 60-90: orange-red, 90+: red
+            if (questionCount <= 0) return { hue: 130, sat: 60, light: 22, level: 0 };
+            const normalized = Math.min(1, questionCount / 111);
+            const hue = 135 - normalized * 135; // 135 (green) -> 0 (red)
+            const sat = 55 + normalized * 45; // 55% -> 100%
+            const light = 22 + normalized * 18; // darker green -> brighter red
+            return {
+                hue: Math.max(0, hue),
+                sat: Math.min(100, sat),
+                light: Math.min(45, light),
+                level: normalized
+            };
+        }
+
+        function getRectSize(questionCount) {
+            if (questionCount <= 0) return { w: 62, h: 34 };
+            const w = Math.round(62 + Math.sqrt(questionCount) * 14);
+            const h = Math.round(34 + Math.sqrt(questionCount) * 12);
+            return { w: Math.min(195, w), h: Math.min(155, h) };
+        }
+
+        function getSparkleParams(heatLevel) {
+            return {
+                shimmerSpeed: Math.max(1.2, 5 - heatLevel * 4), // seconds (faster for hot)
+                shimmerOpacity: 0.15 + heatLevel * 0.7,
+                glowSize: Math.round(heatLevel * 28),
+                glowPeak: Math.round(heatLevel * 50),
+                glowColor: heatLevel > 0.6 ? `rgba(255,${Math.round(180 - heatLevel*180)},${Math.round(30 - heatLevel*30)},${0.3 + heatLevel*0.5})` :
+                    'transparent',
+                particleFreq: heatLevel > 0.35 ? Math.round(heatLevel * 8) : 0, // particles per interval
+            };
+        }
+
+        // ==================== RENDER ====================
+        function renderAll() {
+            const main = document.getElementById('mainContent');
+            const searchTerm = activeFilters.search.toLowerCase().trim();
+            let html = '';
+            let totalVisible = 0;
+
+            systemsData.forEach(system => {
+                const isCollapsed = collapsedSystems.has(system.name);
+                let sysTotal = 0;
+                let sysRemaining = 0;
+                let sysSolved = 0;
+                let rectsHtml = '';
+                let anyVisible = false;
+
+                system.subtopics.forEach(st => {
+                    const key = getKey(system.name, st.name);
+                    const data = getData(key);
+                    const remaining = getRemaining(key, st.total);
+                    const solved = data.solved;
+                    sysTotal += st.total;
+                    sysRemaining += remaining;
+                    sysSolved += solved;
+
+                    // Apply filters
+                    const matchesSearch = !searchTerm ||
+                        st.name.toLowerCase().includes(searchTerm) ||
+                        system.name.toLowerCase().includes(searchTerm);
+                    const matchesStatus = activeFilters.status === 'all' ||
+                        (activeFilters.status === 'unused' && solved === 0) ||
+                        (activeFilters.status === 'used' && solved > 0) ||
+                        (activeFilters.status === 'incorrect' && data.incorrect > 0) ||
+                        (activeFilters.status === 'marked' && data.marked) ||
+                        (activeFilters.status === 'correct' && data.correct > 0);
+                    const matchesMastery = activeFilters.mastery === 'all' ||
+                        (activeFilters.mastery === 'anki' && data.anki) ||
+                        (activeFilters.mastery === 'no-anki' && !data.anki) ||
+                        (activeFilters.mastery === 'mastered' && data.mastered) ||
+                        (activeFilters.mastery === 'not-mastered' && !data.mastered);
+
+                    if (!matchesSearch || !matchesStatus || !matchesMastery) return;
+                    anyVisible = true;
+                    totalVisible++;
+
+                    const displayTotal = remaining;
+                    const heat = getHeatLevel(st.total); // color based on original total
+                    const sparkle = getSparkleParams(heat.level);
+                    const size = getRectSize(displayTotal);
+                    const hslColor = `hsl(${heat.hue}, ${heat.sat}%, ${heat.light}%)`;
+                    const textColor = heat.level > 0.5 ? '#fff' : '#d0d0d0';
+
+                    const ankiClass = data.anki ? 'anki-done' : 'off';
+                    const masteredClass = data.mastered ? 'mastered' : 'off';
+                    const glowClass = heat.level > 0.4 ? 'hot-glow' : '';
+
+                    rectsHtml += `
+                <div class="topic-rect ${glowClass}"
+                     data-key="${escapeHtml(key)}"
+                     data-heat="${heat.level}"
+                     data-sparkle-freq="${sparkle.particleFreq}"
+                     style="
+                       width:${size.w}px;
+                       height:${size.h}px;
+                       background:${hslColor};
+                       color:${textColor};
+                       --shimmer-speed:${sparkle.shimmerSpeed}s;
+                       --shimmer-opacity:${sparkle.shimmerOpacity};
+                       --glow-speed:${Math.max(1, 3 - heat.level * 2.5)}s;
+                       --glow-size:${sparkle.glowSize}px;
+                       --glow-peak:${sparkle.glowPeak}px;
+                       --glow-color:${sparkle.glowColor};
+                       border-color:${data.mastered ? 'rgba(240,192,64,0.7)' : (data.anki ? 'rgba(77,166,255,0.5)' : 'rgba(255,255,255,0.08)')};
+                     "
+                     onclick="openModal('${escapeHtml(key)}', ${st.total})"
+                     title="${escapeHtml(st.name)} | ${displayTotal} remaining / ${st.total} total${data.anki ? ' | Anki ✓' : ''}${data.mastered ? ' | Mastered ✓' : ''}">
+                  <span class="rect-name">${escapeHtml(st.name)}</span>
+                  <span class="rect-count">${displayTotal}/${st.total}</span>
+                  <div class="indicator-row">
+                    <span class="ind-dot ${ankiClass}" title="Anki"></span>
+                    <span class="ind-dot ${masteredClass}" title="Mastered"></span>
+                  </div>
+                </div>`;
+                });
+
+                if (anyVisible || !searchTerm) {
+                    html += `
+                <div class="system-section ${isCollapsed ? 'collapsed-section' : ''}" data-system="${escapeHtml(system.name)}">
+                  <div class="system-header" onclick="toggleSystem('${escapeHtml(system.name)}')">
+                    <h2>📌 ${escapeHtml(system.name)}</h2>
+                    <span class="sys-stats">${sysSolved}/${sysTotal} solved · ${sysRemaining} remaining</span>
+                  </div>
+                  <div class="rect-grid">${rectsHtml || '<span style="color:#555;font-size:0.75rem;padding:8px;">No matching subtopics</span>'}</div>
+                </div>`;
+                }
+            });
+
+            if (totalVisible === 0 && searchTerm) {
+                html = '<div class="no-results">🔍 No subtopics match your search & filters.</div>';
+            }
+
+            main.innerHTML = html;
+            updateGlobalStats();
+            scheduleSparkles();
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        function toggleSystem(sysName) {
+            if (collapsedSystems.has(sysName)) {
+                collapsedSystems.delete(sysName);
+            } else {
+                collapsedSystems.add(sysName);
+            }
+            renderAll();
+        }
+
+        function expandAll() {
+            collapsedSystems.clear();
+            renderAll();
+        }
+
+        function collapseAll() {
+            systemsData.forEach(s => collapsedSystems.add(s.name));
+            renderAll();
+        }
+
+        function updateGlobalStats() {
+            let totalQ = 0,
+                totalSolved = 0,
+                totalRemaining = 0,
+                ankiCount = 0,
+                masteredCount = 0;
+            systemsData.forEach(sys => {
+                sys.subtopics.forEach(st => {
+                    const key = getKey(sys.name, st.name);
+                    const data = getData(key);
+                    totalQ += st.total;
+                    totalSolved += data.solved;
+                    totalRemaining += getRemaining(key, st.total);
+                    if (data.anki) ankiCount++;
+                    if (data.mastered) masteredCount++;
+                });
+            });
+            document.getElementById('statTotal').textContent = totalQ;
+            document.getElementById('statSolved').textContent = totalSolved;
+            document.getElementById('statRemaining').textContent = totalRemaining;
+            const pct = totalQ > 0 ? Math.round((totalSolved / totalQ) * 100) : 0;
+            document.getElementById('statProgress').textContent = pct + '%';
+            document.getElementById('statAnki').textContent = ankiCount;
+            document.getElementById('statMastered').textContent = masteredCount;
+        }
+
+        // ==================== SPARKLE PARTICLES ====================
+        function scheduleSparkles() {
+            // Clear existing intervals
+            sparkleIntervals.forEach(iv => clearInterval(iv));
+            sparkleIntervals = [];
+
+            document.querySelectorAll('.topic-rect[data-sparkle-freq]').forEach(rect => {
+                const freq = parseInt(rect.getAttribute('data-sparkle-freq'));
+                if (freq <= 0) return;
+                const intervalMs = Math.max(400, 2000 - freq * 180);
+                const iv = setInterval(() => {
+                    spawnSparkle(rect);
+                }, intervalMs);
+                sparkleIntervals.push(iv);
+            });
+        }
+
+        function spawnSparkle(rect) {
+            const particle = document.createElement('span');
+            particle.className = 'sparkle-particle';
+            const x = Math.random() * 80 + 10; // % within rect
+            const y = Math.random() * 60 + 10;
+            const sx = (Math.random() - 0.5) * 40;
+            const sy = -(Math.random() * 30 + 10);
+            particle.style.left = x + '%';
+            particle.style.top = y + '%';
+            particle.style.setProperty('--sx', sx + 'px');
+            particle.style.setProperty('--sy', sy + 'px');
+            rect.appendChild(particle);
+            setTimeout(() => particle.remove(), 1300);
+        }
+
+        // ==================== MODAL ====================
+        function openModal(key, total) {
+            currentModalKey = key;
+            const data = getData(key);
+            const [sysName, stName] = key.split('|');
+            document.getElementById('modalTitle').textContent = stName;
+            document.getElementById('modalSubtitle').textContent = `System: ${sysName} | Total Questions: ${total}`;
+            document.getElementById('modalSolved').value = data.solved;
+            document.getElementById('modalSolved').max = total;
+            document.getElementById('modalTotal').textContent = total;
+            document.getElementById('modalNotes').value = data.notes;
+            document.getElementById('modalAnki').checked = data.anki;
+            document.getElementById('modalMastered').checked = data.mastered;
+            document.getElementById('modalOverlay').style.display = 'flex';
+            updateModalPreview();
+        }
+
+        function updateModalPreview() {
+            // Live preview updates are handled via the modal inputs
+        }
+
+        function saveModal() {
+            if (!currentModalKey) return;
+            const data = getData(currentModalKey);
+            const total = parseInt(document.getElementById('modalTotal').textContent);
+            const solvedVal = parseInt(document.getElementById('modalSolved').value) || 0;
+            data.solved = Math.max(0, Math.min(total, solvedVal));
+            data.notes = document.getElementById('modalNotes').value;
+            data.anki = document.getElementById('modalAnki').checked;
+            data.mastered = document.getElementById('modalMastered').checked;
+            saveData();
+            renderAll();
+            closeModal();
+            showToast('Saved! ✅');
+        }
+
+        function closeModal(event) {
+            if (event && event.target !== document.getElementById('modalOverlay')) return;
+            document.getElementById('modalOverlay').style.display = 'none';
+            currentModalKey = null;
+        }
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                if (document.getElementById('modalOverlay').style.display === 'flex') {
+                    closeModal();
+                }
+            }
+            if (e.ctrlKey && e.key === 's') {
+                e.preventDefault();
+                if (document.getElementById('modalOverlay').style.display === 'flex') {
+                    saveModal();
+                }
+            }
+        });
+
+        // ==================== SIDEBAR ====================
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('collapsed');
+        }
+
+        // Test mode chips
+        document.getElementById('testModeGroup').addEventListener('click', (e) => {
+            if (e.target.classList.contains('filter-chip')) {
+                document.querySelectorAll('#testModeGroup .filter-chip').forEach(c => c.classList.remove(
+                    'mode-active'));
+                e.target.classList.add('mode-active');
+                activeFilters.testMode = e.target.dataset.mode;
+            }
+        });
+
+        // Status filter chips
+        document.getElementById('statusFilterGroup').addEventListener('click', (e) => {
+            if (e.target.classList.contains('filter-chip')) {
+                document.querySelectorAll('#statusFilterGroup .filter-chip').forEach(c => c.classList.remove(
+                    'active'));
+                e.target.classList.add('active');
+                activeFilters.status = e.target.dataset.status;
+                renderAll();
+            }
+        });
+
+        // Mastery filter chips
+        document.getElementById('masteryFilterGroup').addEventListener('click', (e) => {
+            if (e.target.classList.contains('filter-chip')) {
+                document.querySelectorAll('#masteryFilterGroup .filter-chip').forEach(c => c.classList.remove(
+                    'active'));
+                e.target.classList.add('active');
+                activeFilters.mastery = e.target.dataset.mastery;
+                renderAll();
+            }
+        });
+
+        // QMode chips
+        document.addEventListener('click', (e) => {
+            if (e.target.dataset.qmode) {
+                document.querySelectorAll('[data-qmode]').forEach(c => c.classList.remove('active'));
+                e.target.classList.add('active');
+                activeFilters.qMode = e.target.dataset.qmode;
+            }
+        });
+
+        // Search input
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            activeFilters.search = e.target.value;
+            renderAll();
+        });
+
+        // ==================== TEST GENERATION ====================
+        function generateTest() {
+            const testName = document.getElementById('testName').value || 'Untitled Test';
+            const maxPerBlock = parseInt(document.getElementById('maxPerBlock').value) || 40;
+            const isImportant = document.getElementById('importantTest').checked;
+            const qMode = activeFilters.qMode;
+
+            // Collect subtopics matching current filters
+            let candidates = [];
+            const searchTerm = activeFilters.search.toLowerCase().trim();
+
+            systemsData.forEach(sys => {
+                sys.subtopics.forEach(st => {
+                    const key = getKey(sys.name, st.name);
+                    const data = getData(key);
+                    const remaining = getRemaining(key, st.total);
+                    const solved = data.solved;
+
+                    const matchesSearch = !searchTerm ||
+                        st.name.toLowerCase().includes(searchTerm) ||
+                        sys.name.toLowerCase().includes(searchTerm);
+                    const matchesStatus = activeFilters.status === 'all' ||
+                        (activeFilters.status === 'unused' && solved === 0) ||
+                        (activeFilters.status === 'used' && solved > 0) ||
+                        (activeFilters.status === 'incorrect' && data.incorrect > 0) ||
+                        (activeFilters.status === 'marked' && data.marked) ||
+                        (activeFilters.status === 'correct' && data.correct > 0);
+                    const matchesMastery = activeFilters.mastery === 'all' ||
+                        (activeFilters.mastery === 'anki' && data.anki) ||
+                        (activeFilters.mastery === 'no-anki' && !data.anki) ||
+                        (activeFilters.mastery === 'mastered' && data.mastered) ||
+                        (activeFilters.mastery === 'not-mastered' && !data.mastered);
+
+                    if (matchesSearch && matchesStatus && matchesMastery && remaining > 0) {
+                        candidates.push({
+                            system: sys.name,
+                            subtopic: st.name,
+                            remaining: remaining,
+                            total: st.total,
+                            key: key,
+                        });
+                    }
+                });
+            });
+
+            // Shuffle and pick
+            const shuffled = candidates.sort(() => Math.random() - 0.5);
+            const selected = shuffled.slice(0, Math.min(maxPerBlock, shuffled.length));
+            const totalPicked = selected.reduce((sum, s) => sum + s.remaining, 0);
+
+            const resultDiv = document.getElementById('testResult');
+            if (selected.length === 0) {
+                resultDiv.innerHTML =
+                    '<p style="color:#ff6b6b;">⚠️ No questions match your filters. Try broadening your criteria.</p>';
+            } else {
+                const impLabel = isImportant ? '⭐ Important ' : '';
+                resultDiv.innerHTML = `
+              <p style="color:#2ecc71;">✅ <b>${impLabel}Test Generated:</b> "${escapeHtml(testName)}"</p>
+              <p>📝 <b>${selected.length}</b> subtopics selected</p>
+              <p>📊 Up to <b>${totalPicked}</b> available questions</p>
+              <p style="font-size:0.7rem;color:#888;">Mode: ${qMode} | Max/block: ${maxPerBlock}</p>
+              <details style="margin-top:6px;">
+                <summary style="cursor:pointer;font-size:0.75rem;color:var(--accent2);">View subtopics</summary>
+                <ul style="font-size:0.7rem;max-height:120px;overflow-y:auto;padding-left:16px;">
+                  ${selected.map(s => `<li>${escapeHtml(s.system)} → ${escapeHtml(s.subtopic)} (${s.remaining} qs)</li>`).join('')}
+                </ul>
+              </details>
+            `;
+            }
+        }
+
+        // ==================== INIT ====================
+        function init() {
+            loadData();
+            renderAll();
+            updateGlobalStats();
+            // Collapse systems with 0 total questions by default
+            systemsData.forEach(sys => {
+                const totalQ = sys.subtopics.reduce((sum, st) => sum + st.total, 0);
+                if (totalQ === 0) collapsedSystems.add(sys.name);
+            });
+            renderAll();
+        }
+
+        init();
+
+        console.log('✅ UWorld Progress Tracker ready!');
+        console.log('📊 Total systems:', systemsData.length);
+        console.log('📝 Total subtopics:', systemsData.reduce((sum, s) => sum + s.subtopics.length, 0));
+        console.log('💡 Click any rectangle to edit notes, Anki & mastery status.');
+        console.log('🔍 Use the sidebar to filter and generate custom tests.');
+        console.log('⌨️  Ctrl+S to save modal | Esc to close modal');
+    </script>
+</body>
+</html>
